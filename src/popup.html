@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SplitEcho</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        width: 356px;
+        font:
+          14px/1.5 'Segoe UI',
+          system-ui,
+          'Microsoft YaHei',
+          sans-serif;
+        color: #202039;
+        background: #fafafc;
+      }
+      main {
+        padding: 20px;
+      }
+      header,
+      section,
+      .group,
+      .links {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      header {
+        font-weight: 750;
+        font-size: 20px;
+        letter-spacing: -0.8px;
+      }
+      svg {
+        width: 17px;
+        height: 17px;
+        vertical-align: -4px;
+        flex: none;
+      }
+      header svg {
+        width: 29px;
+        height: 29px;
+      }
+      header span {
+        font-size: 12px;
+        margin-left: auto;
+        letter-spacing: 0;
+        color: #62627b;
+        font-weight: 500;
+      }
+      p {
+        margin: 10px 0;
+        color: #55566d;
+        font-size: 13px;
+      }
+      h2 {
+        font-size: 14px;
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      button {
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        color: #33334a;
+        cursor: pointer;
+        border: 1px solid #dcdce7;
+        border-radius: 9px;
+        background: white;
+        padding: 8px 12px;
+        flex: 1;
+      }
+      button:hover {
+        border-color: #5143dc;
+        color: #5143dc;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      #open {
+        width: 100%;
+        background: #5143dc;
+        border: 0;
+        color: white;
+        padding: 11px;
+        margin-top: 8px;
+        font-size: 14px;
+      }
+      .group {
+        margin-top: 8px;
+      }
+      article {
+        padding: 13px;
+        border: 1px solid #e3e3ec;
+        background: white;
+        border-radius: 13px;
+        margin-top: 14px;
+      }
+      article p {
+        font-size: 12px;
+        line-height: 1.45;
+        margin: 5px 0 10px;
+      }
+      section {
+        padding: 6px 0;
+        height: 39px;
+      }
+      section b {
+        width: 48px;
+      }
+      section span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        flex: 1;
+        color: #5c5e73;
+      }
+      .links {
+        margin-top: 12px;
+        gap: 16px;
+      }
+      .links button,
+      section button {
+        font-weight: 550;
+        color: #5143dc;
+        background: none;
+        border: 0;
+        padding: 0;
+        flex: none;
+      }
+      .links button:last-child {
+        margin-left: auto;
+      }
+      #state {
+        color: #a23723;
+        overflow-wrap: anywhere;
+      }
+      #shelf {
+        margin-top: 12px;
+      }
+      footer {
+        font-size: 11px;
+        color: #66687d;
+        border-top: 1px solid #e3e3eb;
+        margin-top: 16px;
+        padding-top: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="popup"></main>
+    <script src="popup.js"></script>
+  </body>
+</html>
