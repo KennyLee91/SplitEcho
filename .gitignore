@@ -1,0 +1,8 @@
+node_modules/
+dist/
+test/output/
+SplitEcho.zip
+SplitEcho.html
+splitecho.mjs
+*.log
+.DS_Store

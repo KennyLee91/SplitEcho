@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "SplitEcho – Train/test text overlap",
+  "description": "Check text splits for exact, normalized and near matches. Compare GitHub files, selected text or local datasets in your browser.",
+  "version": "1.0.0",
+  "minimum_chrome_version": "116",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "icons": { "16": "16.png", "32": "32.png", "48": "48.png", "128": "128.png" },
+  "action": { "default_title": "SplitEcho · Compare text splits", "default_popup": "popup.html" }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "splitecho",
+  "version": "1.0.0",
+  "description": "Inspect repeated text across train and test splits in a browser or CI.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "test:edge": "npm run build && node test/browser.mjs && node test/accessibility.mjs",
+    "test:live": "npm run build && node test/live.mjs",
+    "media": "npm run build && node test/media.mjs",
+    "audit:splits": "node src/cli.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
+    "gifenc": "1.0.3",
+    "playwright-core": "1.66.0",
+    "pngjs": "7.0.0",
+    "typescript": "5.9.3"
+  }
+}
