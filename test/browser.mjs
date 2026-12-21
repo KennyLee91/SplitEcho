@@ -1,0 +1,202 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { start, out, demo } from './start.mjs'
+import { popupFor } from './popup.mjs'
+
+const { page, context, base, errors } = await start()
+const loc = (q) => page.locator(q)
+const click = (q) => loc(q).click()
+const text = (q) => loc(q).innerText()
+const count = async (n) => assert.equal(await text('#total'), String(n))
+const activity = []
+page.on('request', (r) => {
+  if (/^https?:/.test(r.url())) activity.push(r.url())
+})
+async function download(key) {
+  await click('#export')
+  const file = page.waitForEvent('download')
+  await click('#' + key)
+  const item = await file
+  const dest = out + '/' + item.suggestedFilename()
+  await item.saveAs(dest)
+  return readFileSync(dest, 'utf8')
+}
+async function show(screen) {
+  await page.screenshot({ path: out + '/' + screen + '.png', fullPage: true })
+}
+async function fits() {
+  const dims = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth])
+  assert.ok(dims[0] <= dims[1] + 1, 'horizontal overflow ' + JSON.stringify(dims))
+}
+const run = async () => {
+  await page.goto(demo + '?lang=en')
+  await count(108)
+  assert.match(await text('#inspect'), /39\/39/)
+  assert.equal(await loc('.snippet mark').count(), 4)
+  await click('#explain-score')
+  assert.equal(await loc('.shared code').count(), 39)
+  assert.equal(await loc('.grams.train code').count(), 0)
+  assert.equal(await loc('.grams.test code').count(), 0)
+  await page.keyboard.press('Escape')
+  await show('desktop')
+  await click('#tip')
+  await count(9)
+  await loc('#threshold').press('Home')
+  await count('1,187')
+  await loc('#threshold').press('End')
+  await count(9)
+  const range = await loc('#threshold').boundingBox()
+  await page.mouse.click(range.x + 8 + 0.5 * (range.width - 16), range.y + range.height / 2)
+  await count(242)
+  await loc('#threshold').press('End')
+  await click('#minus')
+  assert.equal(await text('#pct'), '99%')
+  await click('#plus')
+  await click('#tip')
+  await count(108)
+  await click('[data-filter=labelDiff]')
+  assert.equal(await loc('#list .row').count(), 5)
+  await loc('#search').fill('#1673')
+  assert.match(await text('.train'), /lost_or_stolen_card/)
+  assert.match(await text('.test'), /lost_or_stolen_phone/)
+  await click('#flag')
+  assert.equal(await loc('#flag').getAttribute('aria-pressed'), 'true')
+  const flags = await download('flags')
+  assert.match(flags, /1673,1502,similar,19,22,true,true,85/)
+  assert.equal(flags.trim().split('\n').length, 2)
+  assert.equal((await download('csv')).trim().split('\n').length, 119)
+  const report = JSON.parse(await download('json'))
+  assert.equal(report.matches.length, 118)
+  assert.equal(report.matches.filter((r) => r.flagged).length, 1)
+  assert.ok(!JSON.stringify(report).includes('stole'))
+  await click('#lang')
+  assert.match(await text('#toolbar'), /已标记/)
+  await loc('#search').fill('')
+  await click('[data-filter=saved]')
+  assert.equal(await loc('#list .row').count(), 1)
+  await click('#flag')
+  await click('#show-all')
+  await click('#lang')
+  await click('#next-page')
+  assert.match(await text('.nav'), /81 \/ 108/)
+  await page.keyboard.press('k')
+  assert.match(await text('.nav'), /80 \/ 108/)
+  await page.keyboard.press('j')
+  assert.match(await text('.nav'), /81 \/ 108/)
+  await click('#help')
+  assert.match(await text('#dialog'), /NFKC/)
+  await page.keyboard.press('Escape')
+  await click('#import')
+  await loc('#raw-train').fill('text,other\n"broken')
+  await loc('#raw-test').fill('hello')
+  await click('#compare')
+  assert.match(await text('#feedback-train'), /Invalid quoting/)
+  const malicious = '<img src="https://example.invalid/img" onerror="alert(1)">'
+  const utf8 = (s) => Buffer.from(s, 'utf8')
+  const file = (name, s) => ({ name, mimeType: 'text/plain', buffer: utf8(s) })
+  await loc('#file-train').setInputFiles(
+    file(
+      'training.csv',
+      'id,text,category\n1,Hello,A\n2,HELLO,B\n3,"' + malicious.replaceAll('"', '""') + '",C\n4,,A\n'
+    )
+  )
+  await loc('#file-test').setInputFiles(
+    file(
+      'test.jsonl',
+      '{"question":"Hello","label":"A"}\n' + JSON.stringify({ question: malicious, label: 'C' })
+    )
+  )
+  await loc('#feedback-train')
+    .getByText(/3 rows/)
+    .waitFor()
+  await loc('#feedback-test')
+    .getByText(/2 rows/)
+    .waitFor()
+  await show('import')
+  await click('#swap')
+  assert.equal(await loc('#text-test').inputValue(), 'text')
+  await click('#swap')
+  await click('#compare')
+  await count(2)
+  assert.match(await text('#summary'), /3 matching pairs/)
+  assert.match(await text('#main'), /1 skipped/)
+  await loc('#pair').selectOption('1')
+  assert.equal(await text('.train .row-id'), '#2')
+  await click('[data-filter=labelDiff]')
+  assert.equal(await text('.train .row-id'), '#2')
+  await click('[data-filter=all]')
+  await click('#next')
+  assert.equal(await loc('#inspect img').count(), 0)
+  assert.equal(await text('.test .quote'), malicious)
+  await click('#import')
+  await loc('#raw-train').fill('完全不同')
+  await loc('#raw-test').fill('No match here')
+  await click('#compare')
+  await count(0)
+  assert.match(await text('#inspect'), /No rows/)
+  await click('#reset')
+  await count(108)
+  assert.deepEqual(activity, [], 'No HTTP requests during local analysis')
+  console.log(
+    'Offline viewer, controls, filters, multi-match review, inputs, exports, injection handling and no network requests passed.'
+  )
+  await page.goto(base + 'index.html?lang=zh&t=90&row=2965')
+  await count(35)
+  assert.match(await text('.test'), /2965/)
+  await show('extension')
+  for (const width of [320, 360, 390, 430, 540, 740, 768, 820, 960, 1080, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 850 })
+    await fits()
+    if ([320, 390, 768, 1080].includes(width)) await show('w' + width)
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await click('#import')
+  await fits()
+  await show('mobile-import')
+  await click('#close')
+  await click('#lang')
+  await fits()
+  console.log('ZIP extension, Chinese and English, deep links and 12 viewport widths passed.')
+  await page.setViewportSize({ width: 1360, height: 900 })
+  await page.route('http://localhost:8673/**', (r) =>
+    r.fulfill({ contentType: 'text/html', body: '<p>Good morning!</p><p>See you tomorrow.</p>' })
+  )
+  await page.goto('http://localhost:8673/sample')
+  await page.locator('p').first().selectText()
+  let pop = await popupFor(page, base)
+  await pop.click('[data-kind=selection][data-slot=train]')
+  await pop.until('!!document.querySelector("[data-remove=train]")')
+  await pop.close()
+  await page.locator('p').last().selectText()
+  pop = await popupFor(page, base)
+  await pop.click('[data-kind=selection][data-slot=test]')
+  await pop.until('!!document.querySelector("[data-remove=test]")')
+  const viewEvent = context.waitForEvent('page', { timeout: 10000 })
+  await pop.click('#open').catch(() => {})
+  const view = await viewEvent
+  assert.equal(await view.locator('#raw-train').inputValue(), 'Good morning!')
+  assert.equal(await view.locator('#raw-test').inputValue(), 'See you tomorrow.')
+  await view.locator('#compare').click()
+  assert.equal(await view.locator('#total').innerText(), '0')
+  await view.close()
+  await page.bringToFront()
+  pop = await popupFor(page, base)
+  for (const slot of ['train', 'test']) {
+    await pop.click('[data-remove=' + slot + ']')
+    await pop.until('!document.querySelector("[data-remove=' + slot + ']")')
+  }
+  await pop.close()
+  assert.deepEqual(errors, [])
+  console.log(
+    'Toolbar selection capture, session staging, transfer to viewer and clearing both slots passed.'
+  )
+}
+try {
+  await run()
+} catch (e) {
+  console.error('Browser errors', errors)
+  await show('failed').catch(() => {})
+  throw e
+} finally {
+  await context.close()
+}
